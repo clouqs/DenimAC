@@ -168,15 +168,13 @@ void Modifiers::Update(mem::Memory& memory, const Snapshot& s, const ModifierSet
     if (air) mem::put(writes, self + player::timeinair, std::int32_t{0});
 }
 
-bool Commit(mem::Memory& memory, mem::Address base, const Snapshot& s, const std::vector<mem::Write>& writes, bool restoring) {
+bool Commit(mem::Memory& memory, mem::Address base, const Snapshot& s, const std::vector<mem::Write>& writes) {
     if (writes.empty()) return true;
-    std::uint32_t curpeer = 1, player1 = 0, vtable = 0;
+    std::uint32_t player1 = 0, vtable = 0;
     std::vector<mem::Read> guard;
-    mem::add(guard, base + rva::curpeer, curpeer);
     mem::add(guard, base + rva::player1, player1);
     mem::add(guard, s.selfAddress, vtable);
     if (!memory.read(guard) || player1 != s.selfAddress || vtable != player::vtable_value) return false;
-    if (curpeer && !restoring) return false;
     bool ok = true;
     for (const auto& w : writes) ok = memory.write(w.address, w.data, w.size) && ok;
     return ok;

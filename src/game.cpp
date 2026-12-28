@@ -24,13 +24,6 @@ struct Screen { // 0x191ED8
 };
 static_assert(offsetof(Screen, gamespeed) == rva::gamespeed - rva::screenw);
 
-struct Session { // 0x17F0D4
-    std::uint32_t curpeer;
-    std::uint8_t gap[0x30];
-    std::int32_t totalmillis;
-};
-static_assert(offsetof(Session, totalmillis) == rva::totalmillis - rva::curpeer);
-
 struct KeyNode { // hashtable<int, keym>::chain
     std::int32_t code;
     std::uint32_t name, actions[3];
@@ -108,9 +101,8 @@ const char* Describe(State state) {
     case State::NoGame: return "DMA connected - start AssaultCube on the gaming PC";
     case State::WrongBuild: return "Unsupported ac_client.exe (1.3.0.2 x86 required)";
     case State::ReadError: return "Read error";
-    case State::Online: return "Connected to a remote server: disabled, local matches only";
     case State::Starting: return "Game starting";
-    case State::Ready: return "Local match";
+    case State::Ready: return "Ready";
     }
     return "";
 }
@@ -204,14 +196,14 @@ State GameReader::Sample(Snapshot& out) {
         Globals globals{};
         View view{};
         Screen screen{};
-        Session session{};
+        std::int32_t totalmillis{};
         KeyHeader keyHeader{};
         std::array<std::uint8_t, KeyCount> pressed{};
         batch_.clear();
         mem::add(batch_, base_ + rva::gamemode, globals);
         mem::add(batch_, base_ + rva::mvmatrix, view);
         mem::add(batch_, base_ + rva::screenw, screen);
-        mem::add(batch_, base_ + rva::curpeer, session);
+        mem::add(batch_, base_ + rva::totalmillis, totalmillis);
         mem::add(batch_, base_ + rva::keyms, keyHeader);
         const std::size_t selfItem = batch_.size();
         if (roster_.player1) {
@@ -238,13 +230,8 @@ State GameReader::Sample(Snapshot& out) {
         out.width = screen.width;
         out.height = screen.height;
         out.gamespeed = screen.gamespeed;
-        out.clock = session.totalmillis;
+        out.clock = totalmillis;
         for (int k = 0; k < KeyCount; ++k) out.keys[k] = pressed[k] == 1;
-        // Other people's matches stay out: nothing about the players leaves this function.
-        if (session.curpeer) {
-            out.matrixValid = false;
-            return out.state = State::Online;
-        }
         // A torn matrix lasts one sample: keep the previous one for that sample.
         float matrix[16];
         if (Combine(view, matrix) && std::isfinite(view.fovy)) {

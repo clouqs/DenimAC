@@ -5,13 +5,13 @@ namespace ac {
 State Session::Tick(const Settings& settings, Actions& actions, double now) {
     const State state = reader_.Sample(snapshot_);
     if (clockTime_ == 0) clockTime_ = now;
-    if (state != State::Ready && state != State::Online) {
+    if (state != State::Ready) {
         actions.Clear();
         return state;
     }
     if (snapshot_.clock != clock_) { clock_ = snapshot_.clock; clockTime_ = now; }
     const bool running = now - clockTime_ < 0.25; // freed pages can still be read after the game exits
-    const bool allowed = settings.dma.allowWrites && state == State::Ready && running;
+    const bool allowed = settings.dma.allowWrites && running;
 
     writes_.clear();
     const Aim::Result aimed = aim_.Update(snapshot_, settings.aim, now, allowed);
@@ -24,7 +24,7 @@ State Session::Tick(const Settings& settings, Actions& actions, double now) {
     else actions.Clear();
 
     if (!writes_.empty() && running) {
-        if (Commit(memory_, base_, snapshot_, writes_, !allowed)) {
+        if (Commit(memory_, base_, snapshot_, writes_)) {
             stats_.writes += writes_.size();
             wrote_ = true;
         } else {

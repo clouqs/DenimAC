@@ -199,13 +199,14 @@ int SafetyChecks() {
     w.run(20);
     CHECK(w.memory.writes == 0); // read-only until allowed
 
+    // Connected to a remote server: players, aim and writes work like in a local match.
     w.settings.dma.allowWrites = true;
     w.memory.set<std::uint32_t>(Base + gun::rva::curpeer, 0x5000000);
-    for (int i = 0; i < 20; ++i) CHECK(w.tick() == State::Online);
-    CHECK(w.memory.writes == 0 && w.session.View().count == 0 && !w.session.View().matrixValid);
+    for (int i = 0; i < 20; ++i) CHECK(w.tick() == State::Ready);
+    CHECK(w.memory.writes > 0 && w.session.View().count == 2 && w.session.View().matrixValid);
+    CHECK(w.session.Target().address == First);
 
     // A game that stopped advancing (exited, pages still cached) gets no more writes.
-    w.memory.set<std::uint32_t>(Base + gun::rva::curpeer, 0);
     w.run(5);
     CHECK(w.memory.writes > 0);
     Entity self = w.get(Self);
@@ -222,15 +223,15 @@ int SafetyChecks() {
     Snapshot old = w.session.View();
     std::vector<mem::Write> writes;
     mem::put(writes, Self + gun::player::health, std::int32_t{1});
-    CHECK(Commit(w.memory, Base, old, writes, false));
+    CHECK(Commit(w.memory, Base, old, writes));
     w.memory.set(Base + gun::rva::player1, Third);
-    CHECK(!Commit(w.memory, Base, old, writes, false));
+    CHECK(!Commit(w.memory, Base, old, writes));
     w.memory.set(Base + gun::rva::player1, Self);
     w.memory.set<std::uint32_t>(Self, 0x1234);
-    CHECK(!Commit(w.memory, Base, old, writes, false));
+    CHECK(!Commit(w.memory, Base, old, writes));
     w.memory.set(Self, gun::player::vtable_value);
-    w.memory.set<std::uint32_t>(Base + gun::rva::curpeer, 1);
-    CHECK(!Commit(w.memory, Base, old, writes, false) && Commit(w.memory, Base, old, writes, true));
+    // Still connected to the server above: the writes are not held back.
+    CHECK(Commit(w.memory, Base, old, writes));
     return 0;
 }
 

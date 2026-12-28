@@ -16,8 +16,7 @@ struct Actions {
 class Modifiers {
 public:
     explicit Modifiers(mem::Address base) : base_(base) {}
-    // Appends the writes for this sample. Pass default settings to restore everything; that also
-    // works on a snapshot taken while connected to a server.
+    // Appends the writes for this sample. Pass default settings to restore everything.
     void Update(mem::Memory& memory, const Snapshot& snapshot, const ModifierSettings& settings,
                 Actions& actions, double now, std::vector<mem::Write>& writes);
     // True when nothing is left to restore.
@@ -44,6 +43,5 @@ private:
 
 // Applies the writes only if the game is still the one the snapshot came from. MemProcFS caches
 // page tables: a write to a process that has just exited would land in memory now owned by others.
-// While connected to a server only a restore goes through.
-bool Commit(mem::Memory& memory, mem::Address base, const Snapshot& snapshot, const std::vector<mem::Write>& writes, bool restoring);
+bool Commit(mem::Memory& memory, mem::Address base, const Snapshot& snapshot, const std::vector<mem::Write>& writes);
 } // namespace ac

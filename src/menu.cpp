@@ -74,7 +74,7 @@ void AimTab(MenuModel& m) {
 void ModifiersTab(MenuModel& m) {
     auto& c = m.settings.modifiers;
     WriteSwitch(m);
-    ImGui::TextWrapped("Local matches only. Weapon settings use the shared gun table and also affect bots.");
+    ImGui::TextWrapped("Weapon settings use the shared gun table and also affect bots.");
     if (m.report.stats.gunsUnknown) ImGui::TextColored(Bad, "Unexpected gun table: weapon modifiers are off.");
     ImGui::Checkbox("Maintain health / armour", &c.godMode);
     ImGui::SliderInt("Health", &c.healthValue, 1, 1000);
@@ -202,9 +202,9 @@ void DrawMenu(MenuModel& m) {
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(io.DisplaySize);
     ImGui::Begin("AssaultCube DMA", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-    const ImVec4 colour = s.state == State::Ready ? Good : s.state == State::WrongBuild || s.state == State::Online ? Bad : Warn;
+    const ImVec4 colour = s.state == State::Ready ? Good : s.state == State::WrongBuild ? Bad : Warn;
     ImGui::TextColored(colour, "%s", m.report.error.empty() ? Describe(s.state) : m.report.error.c_str());
-    ImGui::TextDisabled("1.3.0.2 x86  |  local and bot matches only  |  INSERT: hide menu");
+    ImGui::TextDisabled("1.3.0.2 x86  |  INSERT: hide menu");
     if (ImGui::BeginTabBar("tabs")) {
         constexpr const char* names[] = {"ESP & radar", "Aim", "Modifiers", "Players", "DMA / Fuser", "Preview", "Profile"};
         constexpr void (*tabs[])(MenuModel&) = {EspTab, AimTab, ModifiersTab, PlayersTab, DmaTab, PreviewTab, ProfileTab};

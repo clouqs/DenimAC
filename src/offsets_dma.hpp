@@ -5,7 +5,7 @@
 // executable (SHA-256 5b588e6f...) and cross-checking the v1.3.0.2 source.
 namespace ac1302 {
 namespace rva {
-inline constexpr std::uint32_t curpeer = 0x17F0D4;     // ENetPeer*, null unless connected to a server; read by multiplayer()
+inline constexpr std::uint32_t curpeer = 0x17F0D4;     // ENetPeer*, null unless connected to a server
 inline constexpr std::uint32_t totalmillis = 0x17F108; // int, real-time clock: advances every frame, even when paused
 inline constexpr std::uint32_t keyms = 0x16F460;       // hashtable<int, keym>: size, numelems, table
 }

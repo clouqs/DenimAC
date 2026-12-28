@@ -9,7 +9,7 @@
 namespace ac {
 inline constexpr int MaxPlayers = 256; // MAXCLIENTS in the game's protocol.h
 
-enum class State : std::int32_t { NoDevice, NoGame, WrongBuild, ReadError, Online, Starting, Ready };
+enum class State : std::int32_t { NoDevice, NoGame, WrongBuild, ReadError, Starting, Ready };
 const char* Describe(State state);
 
 // Keys as the game sees them. GetAsyncKeyState would read the keyboard of the DMA PC instead.
@@ -30,7 +30,6 @@ struct Player {
 };
 
 // One coherent sample of the game. Plain data: it is also copied to the overlay process.
-// While connected to a server only the fields needed to restore the modifiers are filled.
 struct Snapshot {
     State state = State::NoDevice;
     std::int32_t gamemode = 0, width = 0, height = 0, gamespeed = 100, clock = 0;

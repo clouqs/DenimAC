@@ -1,59 +1,37 @@
-```text
-██████╗ ███████╗███╗   ██╗██╗███╗   ███╗ █████╗  ██████╗
-██╔══██╗██╔════╝████╗  ██║██║████╗ ████║██╔══██╗██╔════╝
-██║  ██║█████╗  ██╔██╗ ██║██║██╔████╔██║███████║██║
-██║  ██║██╔══╝  ██║╚██╗██║██║██║╚██╔╝██║██╔══██║██║
-██████╔╝███████╗██║ ╚████║██║██║ ╚═╝ ██║██║  ██║╚██████╗
-╚═════╝ ╚══════╝╚═╝  ╚═══╝╚═╝╚═╝     ╚═╝╚═╝  ╚═╝ ╚═════╝
-direct memory access // assaultcube 1.3.0.2 // local only
-```
+# DenimAC
 
-A DMA port of [AssaultMe](https://github.com/clouqs/assaultCube-internal). The game runs on one machine. This runs on the other.
+**AssaultCube on one PC. A second set of eyes on another.**
+
+DenimAC is a DMA companion for **AssaultCube 1.3.0.2 (x86)**, adapted from
+[AssaultMe](https://github.com/clouqs/assaultCube-internal). It reads the game
+on the gaming PC and draws an overlay on the DMA PC.
 
 ```text
-┌───────────┐            ┌────────┐            ┌─────────────────────┐
-│ GAMING PC │─── PCIe ───│  FPGA  │─── USB ────│ DMA PC              │
-│ ac_client │            └────────┘            │ MemProcFS + DenimAC │
-└─────┬─────┘                                  └──────────┬──────────┘
-      │                  ┌────────┐                       │
-      └────── HDMI ─────►│ FUSER  │◄────── HDMI ──────────┘
-                         └───┬────┘
-                             ▼
-                          MONITOR
+Gaming PC ── PCIe ── FPGA ── USB ── DMA PC
+    └────────────── HDMI ────────────┐
+DMA PC ───────────────── HDMI ───────┴──► monitor
 ```
 
-## `// SCOPE`
+## Local play only
 
-Local and bot matches only. Connected to a server it goes dark: no player data, no writes beyond restoring the originals.
+The overlay and modifiers work in local and bot matches. On a remote server,
+player data is hidden and gameplay writes are blocked. Values changed locally
+are restored when disabled or on exit.
 
-Read-only until you enable writes. Disable them or quit, and the original values come back.
+Includes ESP, aim assist, gameplay modifiers, and an optional second-display
+overlay. Features start read-only; enable writes only when needed.
 
-## `// MODULES`
+## Run
 
-```text
-ESP     boxes · health · armour · weapon · ammo · radar · snaplines · off-screen arrows
-AIM     cone · priority · smoothing · prediction · auto-fire
-MOD     health · ammo · recoil · spread · fire rate · speed · noclip · jump · FOV
-FUSER   second display · exclusive or borderless
-```
+1. Use AssaultCube **1.3.0.2 x86** on the gaming PC and start a bot match.
+2. On the DMA PC, run `bin\AssaultCube-DMA.exe` with `runtime\` beside it.
+3. Press `INSERT` for the menu or `ESC` to close the overlay.
 
-## `// RUN`
+Aim and jump keys are read from the game. Profiles use `AssaultMe.ini` keys.
 
-1. Gaming PC: AssaultCube `1.3.0.2` x86, bot match. Other builds are refused.
-2. DMA PC: close anything else using the board, then run `bin\AssaultCube-DMA.exe` with `runtime\` next to it.
-3. `INSERT` toggles the menu, `ESC` closes the overlay.
+## Build
 
-Aim and jump keys are read from the game: press them on the gaming PC. Profiles use the `AssaultMe.ini` keys.
-
-```text
---device <name>       LeechCore device (default: fpga)
---no-overlay          do not start the overlay at launch
---diagnostic <log>    read-only check, written to <log>
-```
-
-## `// BUILD`
-
-Windows, MinGW, Ninja. MSVC is untested.
+Windows, MinGW, Ninja:
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++
@@ -61,20 +39,11 @@ cmake --build build
 ctest --test-dir build
 ```
 
-`live_test <game dir> <empty home> <output>` drives the real game on a hidden desktop via `ReadProcessMemory`. It holds your mouse until it exits.
+MSVC and the DMA hardware path are untested. The live test needs a game install
+and holds the mouse until it exits. Known issue: disabling noclip high up may
+leave the player stuck.
 
-## `// STATUS`
+## Credits
 
-```text
-[ OK ]  core tests, synthetic game memory: 98 checks
-[ OK ]  live game via ReadProcessMemory: reads, aim, modifiers, restore, ESP
-[ ?? ]  save / return position: final live test not completed
-[ -- ]  DMA hardware: never tested, read or write
-[ -- ]  fuser overlay and menu: not checked on screen
-```
-
-Known issue: turning noclip off high up can leave you stuck in the map.
-
-## `// THIRD PARTY`
-
-Dear ImGui (MIT) · MemProcFS (AGPL-3.0) · LeechCore (GPL-3.0) · DLLs in `runtime/` under their own licenses.
+Dear ImGui (MIT), MemProcFS (AGPL-3.0), LeechCore (GPL-3.0); runtime DLLs retain
+their respective licenses.

@@ -1,23 +1,59 @@
-# DenimAC — AssaultCube 1.3.0.2 su DMA
+```text
+██████╗ ███████╗███╗   ██╗██╗███╗   ███╗ █████╗  ██████╗
+██╔══██╗██╔════╝████╗  ██║██║████╗ ████║██╔══██╗██╔════╝
+██║  ██║█████╗  ██╔██╗ ██║██║██╔████╔██║███████║██║
+██║  ██║██╔══╝  ██║╚██╗██║██║██║╚██╔╝██║██╔══██║██║
+██████╔╝███████╗██║ ╚████║██║██║ ╚═╝ ██║██║  ██║╚██████╗
+╚═════╝ ╚══════╝╚═╝  ╚═══╝╚═╝╚═╝     ╚═╝╚═╝  ╚═╝ ╚═════╝
+direct memory access // assaultcube 1.3.0.2 // local only
+```
 
-Port DMA di [assaultCube-internal](https://github.com/clouqs/assaultCube-internal) (AssaultMe): ESP e radar, aim, modificatori, menu sul PC DMA e uscita per fuser HDMI. Il gioco gira sul PC di gioco, l'applicazione sul PC DMA (FPGA + MemProcFS / LeechCore).
+A DMA port of [AssaultMe](https://github.com/clouqs/assaultCube-internal). The game runs on one machine. This runs on the other.
 
-**Solo partite locali e con bot.** Se il gioco è collegato a un server remoto l'applicazione non legge i giocatori e non applica niente.
+```text
+┌───────────┐            ┌────────┐            ┌─────────────────────┐
+│ GAMING PC │─── PCIe ───│  FPGA  │─── USB ────│ DMA PC              │
+│ ac_client │            └────────┘            │ MemProcFS + DenimAC │
+└─────┬─────┘                                  └──────────┬──────────┘
+      │                  ┌────────┐                       │
+      └────── HDMI ─────►│ FUSER  │◄────── HDMI ──────────┘
+                         └───┬────┘
+                             ▼
+                          MONITOR
+```
 
-## Uso
+## `// SCOPE`
 
-1. Sul PC di gioco avvia AssaultCube 1.3.0.2 (x86) e una partita con i bot. Altre versioni vengono rifiutate.
-2. Sul PC DMA chiudi le altre applicazioni che usano la scheda, poi esegui `bin\AssaultCube-DMA.exe` (tieni accanto la cartella `runtime`).
-3. **Insert** mostra o nasconde il menu. `Esc` chiude l'overlay a schermo intero.
-4. All'avvio è tutto in sola lettura: aim e modificatori agiscono solo con **Allow DMA writes to the game**. Spegnendolo (o chiudendo) i valori originali vengono ripristinati.
+Local and bot matches only. Connected to a server it goes dark: no player data, no writes beyond restoring the originals.
 
-I tasti (mira, salto) vengono letti dal gioco, quindi vanno premuti sul PC di gioco. I profili usano le stesse chiavi di `AssaultMe.ini`.
+Read-only until you enable writes. Disable them or quit, and the original values come back.
 
-Opzioni: `--no-overlay`, `--device <dispositivo LeechCore>`, `--diagnostic <file di log>` (controllo in sola lettura).
+## `// MODULES`
 
-## Compilazione
+```text
+ESP     boxes · health · armour · weapon · ammo · radar · snaplines · off-screen arrows
+AIM     cone · priority · smoothing · prediction · auto-fire
+MOD     health · ammo · recoil · spread · fire rate · speed · noclip · jump · FOV
+FUSER   second display · exclusive or borderless
+```
 
-Windows, MinGW e Ninja:
+## `// RUN`
+
+1. Gaming PC: AssaultCube `1.3.0.2` x86, bot match. Other builds are refused.
+2. DMA PC: close anything else using the board, then run `bin\AssaultCube-DMA.exe` with `runtime\` next to it.
+3. `INSERT` toggles the menu, `ESC` closes the overlay.
+
+Aim and jump keys are read from the game: press them on the gaming PC. Profiles use the `AssaultMe.ini` keys.
+
+```text
+--device <name>       LeechCore device (default: fpga)
+--no-overlay          do not start the overlay at launch
+--diagnostic <log>    read-only check, written to <log>
+```
+
+## `// BUILD`
+
+Windows, MinGW, Ninja. MSVC is untested.
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++
@@ -25,16 +61,20 @@ cmake --build build
 ctest --test-dir build
 ```
 
-La build MSVC non è stata provata.
+`live_test <game dir> <empty home> <output>` drives the real game on a hidden desktop via `ReadProcessMemory`. It holds your mouse until it exits.
 
-## Test
+## `// STATUS`
 
-- `core_tests` (memoria simulata, 98 controlli): superati.
-- `live_test <cartella AssaultCube> <home vuota> <output>`: avvia il gioco vero su un desktop nascosto e usa `ReadProcessMemory` al posto della DMA. **Attenzione: il gioco cattura il mouse e il cursore resta inutilizzabile finché il test gira.**
-  - Verificati dal vivo: riconoscimento della versione, lettura di giocatori e tasti, aim (errore 0,000°), salute, munizioni, arma, FOV, velocità di gioco, noclip, salto, ripristino dei valori, ESP disegnato.
-  - La prova finale di salvataggio e ritorno alla posizione è stata riscritta e non completata. Spegnendo il noclip in alto si può restare incastrati nella mappa.
-- **Mai provato con la scheda DMA**, né in lettura né in scrittura. L'overlay sul fuser e il menu non sono stati controllati a video.
+```text
+[ OK ]  core tests, synthetic game memory: 98 checks
+[ OK ]  live game via ReadProcessMemory: reads, aim, modifiers, restore, ESP
+[ ?? ]  save / return position: final live test not completed
+[ -- ]  DMA hardware: never tested, read or write
+[ -- ]  fuser overlay and menu: not checked on screen
+```
 
-## Licenze di terzi
+Known issue: turning noclip off high up can leave you stuck in the map.
 
-Dear ImGui (MIT, `imgui/LICENSE.txt`), MemProcFS (AGPL-3.0), LeechCore (GPL-3.0) e le DLL in `runtime/` con le rispettive licenze.
+## `// THIRD PARTY`
+
+Dear ImGui (MIT) · MemProcFS (AGPL-3.0) · LeechCore (GPL-3.0) · DLLs in `runtime/` under their own licenses.
